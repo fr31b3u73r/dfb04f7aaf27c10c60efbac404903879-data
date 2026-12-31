@@ -1,6 +1,6 @@
 { "merchants": [
   {"key": "aldisued", "name": "ALDI", "aliases": ["ALDI US", "ALDI Gift Card"]},
-  {"key": "walmart", "name": "Walmart", "aliases": ["Wal-Mart", "Walmart Gift Card", "Walmart Supercenter"], "colorHex": "0053E2", "symbol": "cart", "category": "groceries", "wikidata": ["Q483551"]},
+  {"key": "walmart", "name": "Walmart", "aliases": ["Wal-Mart", "Walmart Gift Card", "Walmart Supercenter"], "colorHex": "0053E2", "symbol": "cart", "category": "groceries", "wikidata": ["Q483551", "Q62606411"]},
   {"key": "target", "name": "Target", "aliases": ["Target GiftCard", "Target Gift Card", "Target.com"], "colorHex": "CC0000", "symbol": "cart", "category": "groceries", "wikidata": ["Q1046951"], "matchesName": false},
   {"key": "kroger", "name": "Kroger", "aliases": ["Kroger Gift Card"], "colorHex": "084999", "symbol": "cart", "category": "groceries", "wikidata": ["Q153417"]},
   {"key": "publix", "name": "Publix", "aliases": ["Publix Super Markets"], "colorHex": "378B2E", "symbol": "cart", "category": "groceries", "wikidata": ["Q672170"]},

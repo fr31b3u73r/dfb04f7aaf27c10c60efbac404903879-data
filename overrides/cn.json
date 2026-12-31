@@ -25,7 +25,7 @@
   {"key": "carrefour", "name": "家乐福", "aliases": ["Carrefour", "家乐福购物卡"]},
   {"key": "lego", "name": "乐高", "aliases": ["LEGO", "乐高品牌旗舰店"]},
   {"key": "apple", "name": "Apple", "aliases": ["Apple Store 充值卡", "App Store 充值卡", "Apple 礼品卡"]},
-  {"key": "walmart", "name": "沃尔玛", "aliases": ["Walmart", "沃尔玛购物卡", "沃尔玛礼品卡", "沃尔玛GIFT卡"], "colorHex": "0053E2", "symbol": "cart", "category": "groceries", "wikidata": ["Q483551", "Q62606411"]},
+  {"key": "walmart", "name": "沃尔玛", "aliases": ["Walmart", "沃尔玛购物卡", "沃尔玛礼品卡", "沃尔玛GIFT卡"], "colorHex": "0053E2", "symbol": "cart", "category": "groceries", "wikidata": ["Q483551"]},
   {"key": "samsclub", "name": "山姆会员商店", "aliases": ["Sam's Club", "山姆", "山姆会员店"], "colorHex": "0060A9", "symbol": "cart", "category": "groceries", "wikidata": ["Q1972120"]},
   {"key": "rtmart", "name": "大润发", "aliases": ["RT-Mart", "大润发购物卡", "大潤發"], "colorHex": "D50032", "symbol": "cart", "category": "groceries", "wikidata": ["Q7277802"]},
   {"key": "yonghui", "name": "永辉超市", "aliases": ["永辉", "Yonghui", "永辉购物卡", "永辉生活"], "colorHex": "E60012", "symbol": "cart", "category": "groceries", "wikidata": ["Q17028520"]},

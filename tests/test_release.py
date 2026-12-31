@@ -113,7 +113,7 @@ class FakeHub:
     """Answers the gh calls of release.py from memory. Like GitHub it allows several drafts with one tag."""
 
     def __init__(self):
-        self.releases, self.refuse, self.damage = [], 0, False
+        self.releases, self.refuse, self.damage, self.late = [], 0, False, 0
 
     def add(self, tag, draft=False, author=release.AUTHOR):
         self.releases.append({"id": len(self.releases) + 1, "tag_name": tag, "draft": draft, "author": {"login": author}, "files": {}})
@@ -145,7 +145,11 @@ class FakeHub:
                 with open(path, "rb") as f:
                     self.one(tag)["files"][os.path.basename(path)] = f.read()
         elif action == "download":
-            for name, data in self.one(tag)["files"].items():
+            files = list(self.one(tag)["files"].items())
+            if self.late:
+                self.late -= 1
+                files = files[:-7]
+            for name, data in files:
                 with open(os.path.join(args[4], name), "wb") as f:
                     f.write(data[1:] if self.damage else data)
         elif action == "edit":
@@ -173,6 +177,18 @@ class ReleaseTest(unittest.TestCase):
         release.publish(self.dist, "data-2027010301")
         self.assertFalse(self.hub.one("data-2027010301")["draft"])
         self.assertEqual(len(self.hub.one("data-2027010301")["files"]), 61)
+
+    def test_files_that_are_listed_late(self):
+        for late in (1, release.CHECKS - 1):
+            self.hub.releases, self.hub.late = [], late
+            release.publish(self.dist, "data-2027010301")
+            self.assertFalse(self.hub.one("data-2027010301")["draft"])
+
+    def test_missing_files_are_named(self):
+        self.hub.late = 99
+        with self.assertRaisesRegex(SystemExit, "7 of 61 files: .*missing"):
+            release.publish(self.dist, "data-2027010301")
+        self.assertTrue(self.hub.one("data-2027010301")["draft"])
 
     def test_damaged_draft_stays_a_draft(self):
         self.hub.damage = True

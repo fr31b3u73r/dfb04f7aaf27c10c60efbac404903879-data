@@ -13,6 +13,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -22,6 +23,7 @@ AUTHOR = "github-actions[bot]"
 KEEP = 3
 BATCH = 25
 TRIES = 8
+CHECKS = 5
 
 
 def gh(*args):
@@ -82,11 +84,29 @@ def next_tag(tags, day):
     return f"data-{day:%Y%m%d}{number:02d}"
 
 
-def is_same(tag, files):
+def differences(tag, files):
+    """Names of files that are missing, additional or different in a release, with the reason."""
     with tempfile.TemporaryDirectory() as copy:
         copy = Path(copy)
         download(tag, copy)
-        return {p.name: digest(p) for p in files} == {p.name: digest(p) for p in copy.iterdir()}
+        here, there = ({p.name: digest(p) for p in some} for some in (files, copy.iterdir()))
+    return {name: "missing" if name not in there else "additional" if name not in here else "different"
+            for name in sorted(here.keys() | there.keys()) if here.get(name) != there.get(name)}
+
+
+def verify(tag, files):
+    """GitHub may not list all files yet right after uploading, so look again before giving up."""
+    for attempt in range(CHECKS):
+        found = differences(tag, files)
+        if not found:
+            return
+        text = f"{len(found)} of {len(files)} files: " + ", ".join(f"{name} {why}" for name, why in list(found.items())[:20])
+        print(f"check {attempt + 1} of {CHECKS}, {text}", flush=True)
+        if attempt == CHECKS - 1:
+            raise SystemExit(f"the draft {tag} differs from the files of this run, it was not published. {text}")
+        time.sleep(20 * 2 ** attempt)
+        if attempt == CHECKS - 2:
+            upload(tag, [p for p in files if p.name in found])
 
 
 def upload(tag, files):
@@ -117,7 +137,7 @@ def publish(folder, tag):
     for old in [r for r in releases() if r["tag_name"] == tag]:
         if old["draft"]:
             delete_draft(old)
-        elif is_same(tag, files):
+        elif not differences(tag, files):
             print(f"{tag} is already published")
             return
         else:
@@ -128,8 +148,7 @@ def publish(folder, tag):
              "Shops: © OpenStreetMap contributors, ODbL 1.0. See README.md and LICENSE-DATA.")
     gh("release", "create", tag, "--draft", "--target", os.environ["GITHUB_SHA"], "--title", tag, "--notes", notes)
     upload(tag, files)
-    if not is_same(tag, files):
-        raise SystemExit(f"the draft {tag} differs from the files of this run, it was not published")
+    verify(tag, files)
     gh("release", "edit", tag, "--draft=false", "--latest")
     print(f"published {tag} with {len(files)} files")
 
@@ -167,4 +186,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (RuntimeError, SystemExit) as problem:
+        if str(problem) not in ("0", "2"):
+            # Shown on the page of the run, not only in the log. On stderr, because next-tag prints its result.
+            print("::error::" + str(problem).replace("\n", " "), file=sys.stderr)
+        raise

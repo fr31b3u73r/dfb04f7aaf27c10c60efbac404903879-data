@@ -203,6 +203,7 @@
   {"key": "nike", "name": "Nike", "aliases": ["Nike Gift Card"], "colorHex": "111111", "symbol": "figure.run", "category": "sports", "wikidata": ["Q483915"]},
   {"key": "adidas", "name": "adidas", "aliases": ["adidas Gift Card", "adidas Originals"], "colorHex": "000000", "symbol": "figure.run", "category": "sports", "wikidata": ["Q3895"]},
   {"key": "puma", "name": "PUMA", "aliases": ["PUMA Gift Card", "PUMA Store"], "colorHex": "000000", "symbol": "figure.run", "category": "sports", "wikidata": ["Q157064"], "matchesName": false},
+  {"key": "pumaenergy", "name": "Puma Energy", "aliases": ["Puma Energy Card"], "symbol": "fuelpump", "category": "travel", "wikidata": ["Q7259769"]},
   {"key": "newbalance", "name": "New Balance", "colorHex": "CF0A2C", "symbol": "shoe", "category": "fashion", "wikidata": ["Q742988"]},
   {"key": "skechers", "name": "Skechers", "symbol": "shoe", "category": "fashion", "wikidata": ["Q2945643"]},
   {"key": "crocs", "name": "Crocs", "symbol": "shoe", "category": "fashion", "wikidata": ["Q926699"]},

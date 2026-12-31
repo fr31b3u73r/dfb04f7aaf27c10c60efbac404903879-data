@@ -74,6 +74,7 @@ N x u32 opening_hours (string index)
 - A slug given in any override file is the key of that brand in every country. One brand never has two keys.
 - `stores` is rounded to two significant digits, so small changes do not create a new version.
 - `matchesName` is false for Latin names of up to 3 characters and for Chinese, Japanese and Korean names of up to 2.
+- It is also false for chains without an override entry whose name is a frequent word in any language ("only", "kind").
 - A chain that loses more than 20 % and at least 10 shops, or a country that loses more than 10 % and at least 20, keeps the country's previous files until a run accepts the loss.
 - Every release also carries base-catalog.json.
 

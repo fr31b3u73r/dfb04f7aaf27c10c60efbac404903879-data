@@ -33,7 +33,7 @@
   {"key": "xkom", "wikidata": ["Q30909211"], "name": "x-kom", "aliases": ["xkom"], "category": "electronics", "symbol": "desktopcomputer"},
   {"key": "empik", "wikidata": ["Q3045978"], "name": "Empik", "aliases": ["Empik Karta Podarunkowa"], "category": "books", "colorHex": "000000", "symbol": "book"},
   {"key": "smyk", "wikidata": ["Q2295606"], "name": "Smyk", "category": "leisure", "colorHex": "E2001A", "symbol": "teddybear"},
-  {"key": "apart", "wikidata": ["Q11686561"], "name": "Apart", "aliases": ["apart.pl", "Apart Biżuteria"], "category": "fashion", "symbol": "sparkle"},
+  {"key": "apart", "wikidata": ["Q11686561"], "name": "Apart", "aliases": ["apart.pl", "Apart Biżuteria"], "category": "fashion", "symbol": "sparkle", "matchesName": false},
   {"key": "wkruk", "wikidata": ["Q9369274"], "name": "W.KRUK", "aliases": ["W. Kruk"], "category": "fashion", "symbol": "sparkle"},
   {"key": "yes", "wikidata": ["Q133424269"], "name": "YES", "aliases": ["YES Biżuteria", "yes.pl"], "category": "fashion", "symbol": "sparkle", "matchesName": false},
   {"key": "homeandyou", "wikidata": ["Q116884264"], "name": "home&you", "aliases": ["home & you"], "category": "home", "symbol": "lamp.table"},

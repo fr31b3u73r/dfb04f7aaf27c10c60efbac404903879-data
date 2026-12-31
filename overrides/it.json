@@ -28,7 +28,7 @@
   {"key": "ovs", "wikidata": ["Q2042514"], "name": "OVS", "aliases": ["OVS Kids", "ovs.it", "OVS Industry"], "category": "fashion", "colorHex": "000000", "symbol": "tshirt", "matchesName": false},
   {"key": "upim", "wikidata": ["Q1414836"], "name": "Upim", "category": "fashion", "colorHex": "E2001A", "symbol": "tshirt"},
   {"key": "rinascente", "wikidata": ["Q1050061"], "name": "Rinascente", "aliases": ["La Rinascente"], "category": "fashion", "colorHex": "000000", "symbol": "handbag"},
-  {"key": "coin", "wikidata": ["Q1107215"], "name": "Coin", "aliases": ["Coin Casa", "Coincasa", "coin.it"], "category": "fashion", "colorHex": "000000", "symbol": "handbag"},
+  {"key": "coin", "wikidata": ["Q1107215"], "name": "Coin", "aliases": ["Coin Casa", "Coincasa", "coin.it"], "category": "fashion", "colorHex": "000000", "symbol": "handbag", "matchesName": false},
   {"key": "calzedonia", "wikidata": ["Q1027874"], "name": "Calzedonia", "category": "fashion", "symbol": "tshirt"},
   {"key": "intimissimi", "wikidata": ["Q305404"], "name": "Intimissimi", "category": "fashion", "symbol": "tshirt"},
   {"key": "yamamay", "wikidata": ["Q2599214"], "name": "Yamamay", "category": "fashion", "symbol": "tshirt"},

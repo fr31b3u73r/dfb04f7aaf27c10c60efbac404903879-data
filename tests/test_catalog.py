@@ -33,13 +33,23 @@ class CatalogTest(unittest.TestCase):
 
     def test_three_shops_make_a_chain(self):
         built, per_chain = self.build(spread(1, "Q1", 3) + spread(10, "Q2", 2))
-        self.assertEqual(built, {"Q1": {"key": "Q1", "name": "Testa", "aliases": ["testa market"],
+        self.assertEqual(built, {"Q1": {"key": "Q1", "name": "Testax", "aliases": ["testax market"],
                                         "category": "groceries", "wikidata": ["Q1"], "stores": 3}})
         self.assertEqual(len(per_chain["Q1"]), 3)
 
     def test_most_frequent_name_wins(self):
         shops = spread(1, "Q2", 2, brand="Big Express") + spread(10, "Q2", 5, brand="BIG", lon=11)
         self.assertEqual(self.build(shops)[0]["Q2"]["name"], "Big")
+
+    def test_everyday_words_are_not_looked_up_in_text(self):
+        for name in ("Kind", "ONLY", "Loro", "Giant"):
+            self.assertTrue(catalog.is_frequent_word(name), name)
+        for name in ("Hornbach", "Decathlon", "Das Futterhaus", "マツモトキヨシ"):
+            self.assertFalse(catalog.is_frequent_word(name), name)
+        shops = spread(1, "Q2", 3, brand="Kind")
+        self.assertIs(self.build(shops)[0]["Q2"].get("matchesName"), False)
+        self.write("de.json", [{"key": "kind", "wikidata": ["Q2"], "name": "Kind"}])
+        self.assertNotIn("matchesName", self.build(shops)[0]["kind"])
 
     def test_side_brand_does_not_take_the_name_of_the_main_brand(self):
         built, _ = self.build(spread(1, "Q2", 5, brand="Big") + spread(10, "Q3", 4, brand="Big"))
@@ -55,14 +65,14 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(built, {})
 
     def test_country_file_wins_field_by_field(self):
-        self.write("_base.json", [{"key": "testa", "name": "Testa", "category": "groceries", "wikidata": ["Q1"],
+        self.write("_base.json", [{"key": "testax", "name": "Testax", "category": "groceries", "wikidata": ["Q1"],
                                    "colorHex": "ff0000", "symbol": "cart"}])
-        self.write("de.json", [{"wikidata": ["Q1"], "name": "Testa DE", "matchesName": False}])
+        self.write("de.json", [{"wikidata": ["Q1"], "name": "Testax DE", "matchesName": False}])
         built, per_chain = self.build(spread(1, "Q1", 1))
-        self.assertEqual(built, {"testa": {"key": "testa", "name": "Testa DE", "category": "groceries",
+        self.assertEqual(built, {"testax": {"key": "testax", "name": "Testax DE", "category": "groceries",
                                            "wikidata": ["Q1"], "colorHex": "FF0000", "symbol": "cart",
                                            "matchesName": False, "popular": True, "stores": 1}})
-        self.assertEqual(list(per_chain), ["testa"])
+        self.assertEqual(list(per_chain), ["testax"])
 
     def test_merge_by_key_comes_before_merge_by_id(self):
         base = [{"key": "a", "wikidata": ["Q1"]}, {"key": "b", "wikidata": ["Q2"]}]

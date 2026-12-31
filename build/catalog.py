@@ -1,8 +1,11 @@
 """Chains of a country: names from the name-suggestion-index (NSI) and OpenStreetMap, corrected by overrides/."""
 import collections
+import functools
 import json
 import re
 import unicodedata
+
+from wordfreq import available_languages, zipf_frequency
 
 import curated
 from shoptypes import CATEGORY_OF, KEYS, allowed_types, types_of
@@ -55,6 +58,21 @@ def is_risky(name):
     # A Chinese, Japanese or Korean sign says more than a letter, so three of them are long enough.
     short = 2 if any(unicodedata.east_asian_width(c) in "WF" for c in signs) else 3
     return len(signs) <= short or fold(name) in EVERYDAY or fold(name).isdigit()
+
+
+# Their word lists need a separate splitter, and is_risky() covers them.
+WITHOUT_SPACES = {"zh", "ja", "ko"}
+LANGUAGES = [code for code in available_languages() if code not in WITHOUT_SPACES]
+FREQUENT = 3.5
+
+
+@functools.cache
+def is_frequent_word(name):
+    """At least about 3 times in a million words of any language, like "only" or "kind".
+
+    Well-known brands are frequent as well, so this is only for chains nobody has looked at.
+    """
+    return name.isalpha() and any(zipf_frequency(name, code) >= FREQUENT for code in LANGUAGES)
 
 
 class Brands:
@@ -240,7 +258,7 @@ def build(country, shops, brands, regions, folder=curated.OVERRIDES):
             continue
         chain["name"] = name
         taken.add(fold(name))
-        if is_risky(name):
+        if is_risky(name) or (WIKIDATA.fullmatch(key) and is_frequent_word(name)):
             chain.setdefault("matchesName", False)
 
     own_names = {fold(m["name"]): key for key, m in by_key.items() if "name" in m}

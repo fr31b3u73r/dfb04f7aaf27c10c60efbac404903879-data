@@ -1,4 +1,5 @@
-This repository uses two other open projects.
+This repository contains material of two other open projects. The build also uses the word lists of wordfreq
+(https://github.com/rspeer/wordfreq, code Apache 2.0, data CC BY-SA 4.0); none of them is part of the files.
 
 1. name-suggestion-index, https://github.com/osmlab/name-suggestion-index
    Names, spellings and types of chains, contained in the catalogue files.

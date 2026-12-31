@@ -50,9 +50,9 @@ def sample(seed=1):
         corners = [(lon, lat), (lon + size, lat), (lon + size, lat + size), (lon, lat + size)]
         return [node(*c) for c in corners]
 
-    shop = {"shop": "supermarket", "brand": "Testa", "brand:wikidata": "Q1"}
+    shop = {"shop": "supermarket", "brand": "Testax", "brand:wikidata": "Q1"}
     for i in range(150):
-        node(10 + rng.random(), 50 + rng.random(), shop | {"name": f"Testa {i}"} if i % 5 == 0 else None)
+        node(10 + rng.random(), 50 + rng.random(), shop | {"name": f"Testax {i}"} if i % 5 == 0 else None)
     squares = [square(10 + i / 100, 51, 0.001) for i in range(30)]
     order = list(range(30))
     rng.shuffle(order)
@@ -79,7 +79,7 @@ def write_sources(folder):
         return {"displayName": name, "locationSet": {"include": ["001"]},
                 "tags": {"brand": name, "name": name, "brand:wikidata": wikidata}} | more
     nsi = {"nsi": {
-        "brands/shop/supermarket": {"items": [item("Testa", "Q1", matchNames=["testa market", "testamarkt"]),
+        "brands/shop/supermarket": {"items": [item("Testax", "Q1", matchNames=["testax market", "testamarkt"]),
                                               item("Big", "Q2"), item("Big Express", "Q3")]},
         "brands/amenity/fuel": {"items": [item("Big Fuel", "Q4")]},
         "brands/amenity/atm": {"items": [item("Money", "Q5")]}}}

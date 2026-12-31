@@ -110,18 +110,29 @@ class RunTest(unittest.TestCase):
 
 
 class FakeHub:
-    """Answers the gh calls of release.py from memory."""
+    """Answers the gh calls of release.py from memory. Like GitHub it allows several drafts with one tag."""
 
     def __init__(self):
-        self.releases, self.refuse, self.damage = {}, 0, False
+        self.releases, self.refuse, self.damage = [], 0, False
 
     def add(self, tag, draft=False, author=release.AUTHOR):
-        self.releases[tag] = {"tag_name": tag, "draft": draft, "author": {"login": author}, "files": {}}
+        self.releases.append({"id": len(self.releases) + 1, "tag_name": tag, "draft": draft, "author": {"login": author}, "files": {}})
+
+    def tags(self, draft=False):
+        return sorted(r["tag_name"] for r in self.releases if r["draft"] == draft)
+
+    def one(self, tag):
+        found = [r for r in self.releases if r["tag_name"] == tag]
+        assert len(found) == 1, f"{len(found)} releases for {tag}"
+        return found[0]
 
     def __call__(self, *args):
         args = [str(a) for a in args]
         if args[0] == "api":
-            return json.dumps([list(self.releases.values())])
+            if "DELETE" in args:
+                self.releases = [r for r in self.releases if r["id"] != int(args[-1].rsplit("/", 1)[1])]
+                return ""
+            return json.dumps([[{k: v for k, v in r.items() if k != "files"} for r in self.releases]])
         action, tag = args[1:3]
         if action == "create":
             assert "--draft" in args
@@ -132,15 +143,16 @@ class FakeHub:
                 raise RuntimeError("secondary rate limit")
             for path in args[3:-1]:
                 with open(path, "rb") as f:
-                    self.releases[tag]["files"][os.path.basename(path)] = f.read()
+                    self.one(tag)["files"][os.path.basename(path)] = f.read()
         elif action == "download":
-            for name, data in self.releases[tag]["files"].items():
+            for name, data in self.one(tag)["files"].items():
                 with open(os.path.join(args[4], name), "wb") as f:
                     f.write(data[1:] if self.damage else data)
         elif action == "edit":
-            self.releases[tag]["draft"] = False
+            self.one(tag)["draft"] = False
         elif action == "delete":
-            del self.releases[tag]
+            assert not self.one(tag)["draft"]
+            self.releases.remove(self.one(tag))
         return ""
 
 
@@ -159,14 +171,14 @@ class ReleaseTest(unittest.TestCase):
     def test_publish_after_refused_uploads(self):
         self.hub.refuse = 3
         release.publish(self.dist, "data-2027010301")
-        self.assertFalse(self.hub.releases["data-2027010301"]["draft"])
-        self.assertEqual(len(self.hub.releases["data-2027010301"]["files"]), 61)
+        self.assertFalse(self.hub.one("data-2027010301")["draft"])
+        self.assertEqual(len(self.hub.one("data-2027010301")["files"]), 61)
 
     def test_damaged_draft_stays_a_draft(self):
         self.hub.damage = True
         with self.assertRaises(SystemExit):
             release.publish(self.dist, "data-2027010301")
-        self.assertTrue(self.hub.releases["data-2027010301"]["draft"])
+        self.assertTrue(self.hub.one("data-2027010301")["draft"])
 
     def test_clean_touches_only_own_releases(self):
         for month in range(1, 6):
@@ -174,7 +186,23 @@ class ReleaseTest(unittest.TestCase):
         self.hub.add("data-2027050302", draft=True)
         self.hub.add("v1.0")
         self.hub.add("data-2020010101", author="somebody")
-        self.assertEqual(release.outdated(release.releases()), ["data-2027050302", "data-2027020301", "data-2027010301"])
+        self.hub.add("data-2027050301", draft=True)
+        release.clean()
+        self.assertEqual(self.hub.tags(draft=True), [])
+        self.assertEqual(self.hub.tags(), ["data-2020010101", "data-2027030301", "data-2027040301", "data-2027050301", "v1.0"])
+
+    def test_failed_run_can_be_repeated(self):
+        self.hub.damage = True
+        with self.assertRaises(SystemExit):
+            release.publish(self.dist, "data-2027010301")
+        self.hub.damage = False
+        release.publish(self.dist, "data-2027010301")
+        release.publish(self.dist, "data-2027010301")
+        release.clean()
+        self.assertEqual((self.hub.tags(), self.hub.tags(draft=True)), (["data-2027010301"], []))
+        (self.dist / "file-1").write_text("other")
+        with self.assertRaises(SystemExit):
+            release.publish(self.dist, "data-2027010301")
 
     def test_first_run_has_no_previous(self):
         self.hub.add("data-2027010301", draft=True)

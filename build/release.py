@@ -82,6 +82,13 @@ def next_tag(tags, day):
     return f"data-{day:%Y%m%d}{number:02d}"
 
 
+def is_same(tag, files):
+    with tempfile.TemporaryDirectory() as copy:
+        copy = Path(copy)
+        download(tag, copy)
+        return {p.name: digest(p) for p in files} == {p.name: digest(p) for p in copy.iterdir()}
+
+
 def upload(tag, files):
     """In small batches. GitHub slows down many uploads in a row, so wait longer after each refusal."""
     waiting, failures = sorted(files), 0
@@ -97,28 +104,45 @@ def upload(tag, files):
             time.sleep(min(900, 30 * 2 ** failures))
 
 
+def delete_draft(release):
+    """By id: a draft can have the tag of a published release, and has no git tag of its own."""
+    gh("api", "--method", "DELETE", f"repos/{os.environ['GITHUB_REPOSITORY']}/releases/{release['id']}")
+
+
 def publish(folder, tag):
+    """Can be repeated: the job gets the same tag again when a failed run is started once more."""
     if not TAG.fullmatch(tag):
         raise SystemExit(f"unexpected tag {tag}")
     files = [p for p in folder.iterdir() if p.is_file()]
+    for old in [r for r in releases() if r["tag_name"] == tag]:
+        if old["draft"]:
+            delete_draft(old)
+        elif is_same(tag, files):
+            print(f"{tag} is already published")
+            return
+        else:
+            raise SystemExit(f"{tag} is already published with other files, start a new run")
     index = json.loads((folder / "index.json").read_text())
     stores = sum(c.get("stores", {}).get("count", 0) for c in index["countries"].values())
     notes = (f"{len(index['countries'])} countries, {stores} shops. "
              "Shops: © OpenStreetMap contributors, ODbL 1.0. See README.md and LICENSE-DATA.")
     gh("release", "create", tag, "--draft", "--target", os.environ["GITHUB_SHA"], "--title", tag, "--notes", notes)
     upload(tag, files)
-    with tempfile.TemporaryDirectory() as copy:
-        copy = Path(copy)
-        download(tag, copy)
-        if {p.name: digest(p) for p in files} != {p.name: digest(p) for p in copy.iterdir()}:
-            raise SystemExit(f"the draft {tag} differs from the files of this run, it was not published")
+    if not is_same(tag, files):
+        raise SystemExit(f"the draft {tag} differs from the files of this run, it was not published")
     gh("release", "edit", tag, "--draft=false", "--latest")
     print(f"published {tag} with {len(files)} files")
 
 
-def outdated(all_releases):
-    """Tags of all releases but the last ones, and of drafts that a failed run left behind."""
-    return [r["tag_name"] for r in all_releases if r["draft"]] + [r["tag_name"] for r in published(all_releases)[KEEP:]]
+def clean():
+    """Delete all releases but the last ones, and drafts that a failed run left behind."""
+    found = releases()
+    for old in [r for r in found if r["draft"]]:
+        delete_draft(old)
+        print(f"deleted the draft {old['tag_name']}")
+    for old in published(found)[KEEP:]:
+        gh("release", "delete", old["tag_name"], "--yes", "--cleanup-tag")
+        print(f"deleted {old['tag_name']}")
 
 
 def main():
@@ -139,9 +163,7 @@ def main():
     elif args.step == "publish":
         publish(args.folder, args.tag)
     else:
-        for tag in outdated(releases()):
-            gh("release", "delete", tag, "--yes", "--cleanup-tag")
-            print(f"deleted {tag}")
+        clean()
 
 
 if __name__ == "__main__":

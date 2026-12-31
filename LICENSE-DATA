@@ -1,0 +1,20 @@
+Licence of the data
+
+This covers the data files of the releases (index.json, catalog-*.json, stores-*.bin, base-catalog.json) and the files
+in counts/ and overrides/. The programs in build/ and tests/ are under the MIT licence, see LICENSE.
+
+The data contains information from OpenStreetMap, (c) OpenStreetMap contributors,
+https://www.openstreetmap.org/copyright
+
+These databases are made available under the Open Database License (ODbL) 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+Any rights in individual contents of the databases are licensed under the Database Contents License 1.0:
+https://opendatacommons.org/licenses/dbcl/1-0/
+
+In short, and without replacing the licence text, you may share, change and use the databases if you
+- name the source: "(c) OpenStreetMap contributors", with a link to the page above,
+- offer a changed database that you use publicly under the ODbL as well,
+- keep the data open: if you restrict access technically, also offer a version without restrictions.
+
+Names of chains come partly from the name-suggestion-index, see NOTICE.
+Names and brands belong to their owners. They only serve to identify the shops.

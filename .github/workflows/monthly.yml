@@ -1,0 +1,241 @@
+name: Monthly build
+
+on:
+  schedule:
+    - cron: "23 4 3 * *"
+  workflow_dispatch:
+    inputs:
+      countries:
+        description: "Only update these countries, like DE,AT. Empty: all"
+        default: ""
+      accept:
+        description: "Accept losses of shops in these countries, like FR,DE or all"
+        default: ""
+      parts:
+        description: "Trial with only some parts of the planet, like 1,12 (9-12 are ways). Never publishes"
+        default: ""
+      publish:
+        description: "Publish a release"
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: monthly-build
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      ways: ${{ steps.plan.outputs.ways }}
+      nodes: ${{ steps.plan.outputs.nodes }}
+      relations: ${{ steps.plan.outputs.relations }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+          cache: pip
+      - run: python build/validate.py
+      - run: pip install -r requirements.txt
+      - name: Cut the planet into parts
+        id: plan
+        env:
+          PARTS: ${{ inputs.parts }}
+        run: |
+          mkdir work
+          python build/planet.py --out work/plan.json --matrix "$GITHUB_OUTPUT" --only="$PARTS"
+      - name: Read the relations, a small part of its own
+        env:
+          PART: ${{ steps.plan.outputs.relations }}
+        run: |
+          python build/extract.py part --plan work/plan.json --part "$PART" --work work --out out
+          mv out/* work/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: steps-plan
+          path: work
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  scan:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.prepare.outputs.ways) }}
+    steps: &part-steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: steps-*
+          path: work
+          merge-multiple: true
+      - name: Read one part
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          df -h .
+          python build/extract.py part --plan work/plan.json --part "$PART" --work work --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: steps-${{ matrix.part }}
+          path: out
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  locate:
+    needs: [prepare, scan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.prepare.outputs.nodes) }}
+    steps: *part-steps
+
+  build:
+    needs: locate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: steps-*
+          path: work
+          merge-multiple: true
+      - name: Build all countries
+        env:
+          COUNTRIES: ${{ inputs.countries }}
+        run: |
+          python build/extract.py join --plan work/plan.json --work work --out brands.jsonl.gz
+          python build/build_all.py brands.jsonl.gz --out built/dist --counts built/counts --countries="$COUNTRIES"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built
+          path: built
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  check:
+    needs: build
+    if: inputs.parts == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.index.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built
+          path: built
+      - name: Load the previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python build/release.py previous previous
+      - name: Compare with the last run
+        env:
+          ACCEPT: ${{ inputs.accept }}
+          COUNTRIES: ${{ inputs.countries }}
+        run: >
+          python build/check.py --dist built/dist --new-counts built/counts --previous previous
+          --accept="$ACCEPT" --countries="$COUNTRIES"
+      - name: Write index.json
+        id: index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(python build/release.py next-tag)
+          python build/index.py --dist built/dist --previous previous --repository "$GITHUB_REPOSITORY" --tag "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          mkdir checked
+          mv built/dist checked/dist
+          cp -R counts checked/counts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checked
+          path: checked
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  release:
+    needs: check
+    if: >-
+      github.ref_name == github.event.repository.default_branch
+      && (github.event_name == 'schedule' || inputs.publish)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: checked
+          path: checked
+      - name: Fill a draft, read it back, publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: python3 build/release.py publish checked/dist "$TAG"
+      - name: Commit the counts, which also keeps the schedule alive
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          rm -rf counts
+          mv checked/counts counts
+          echo "$TAG" > counts/latest.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all counts
+          git commit -m "Counts of $TAG"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+      - name: Delete old releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 build/release.py clean
